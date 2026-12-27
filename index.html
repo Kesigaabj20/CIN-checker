@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CIN and LLPIN checker</title>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@500&display=swap" rel="stylesheet">
+<script>
+let saved;try{saved=localStorage.getItem("theme")}catch(e){}
+document.documentElement.dataset.theme=saved||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");
+</script>
+<style>
+:root{color-scheme:light;--bg:#f3f5f9;--card:#fff;--ink:#14213d;--mute:#56627a;--line:#d5dbe7;--blue:#1d4ed8;--ok:#11703f;--bad:#b42318;--warn:#8a5a00;--hi:#e8eefc}
+:root[data-theme="dark"]{--bg:#0e1524;--card:#172136;--ink:#e8edf7;--mute:#a5b0c6;--line:#2c3954;--blue:#8fb0ff;--ok:#6fd39b;--bad:#ff9a90;--warn:#f0c463;--hi:#22304f;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Geist",system-ui,sans-serif}
+main{max-width:860px;margin:auto;padding:40px 16px 64px}
+h1{font-size:clamp(1.7rem,5vw,2.5rem);line-height:1.15;margin:0 0 8px}
+p{margin:0 0 16px}.mute{color:var(--mute)}a{color:var(--blue)}
+textarea{width:100%;min-height:170px;padding:16px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:500 16px/1.8 "Geist Mono",monospace;resize:vertical}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+button{font:500 15px "Geist",system-ui,sans-serif;padding:10px 16px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.main{background:var(--ink);border-color:var(--ink);color:var(--card)}
+button[aria-pressed=true]{background:var(--hi);border-color:var(--blue)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+article{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--ok);border-radius:8px;padding:16px;margin-bottom:12px}
+article.bad{border-left-color:var(--bad)}
+.top{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between;align-items:baseline}
+.id{font:500 clamp(.95rem,4.3vw,1.2rem) "Geist Mono",monospace;overflow-wrap:anywhere}
+.id span:nth-child(even){color:var(--blue);background:var(--hi)}
+.v{font-weight:700;color:var(--ok)}.bad .v{color:var(--bad)}
+dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:14px 0 0}
+dt{font-size:.82rem;color:var(--mute)}dd{margin:0;font-weight:500}
+ul{margin:10px 0 0;padding-left:20px}.warn{color:var(--warn)}
+.empty{border:1px dashed var(--line);border-radius:10px;padding:24px}
+.empty .id{display:block;margin:8px 0}
+[hidden]{display:none}
+details{margin-bottom:16px}summary{color:var(--blue);cursor:pointer;font-weight:500;padding:6px 0}li{margin-bottom:6px}code{font-family:"Geist Mono",monospace;overflow-wrap:anywhere}
+main{max-width:1100px;padding:40px 24px 64px}
+p,ol{max-width:72ch}
+button{min-height:48px;padding:12px 22px;touch-action:manipulation}
+summary{padding:12px 0}
+textarea{min-height:220px}
+.bar{gap:12px;margin:16px 0}
+#csv{margin-left:auto;border-color:var(--blue);color:var(--blue)}
+article{padding:22px 24px;margin-bottom:18px}
+.top>*{min-width:0}
+article li,dd,.mute{overflow-wrap:anywhere}
+dl{grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:18px 24px}
+#more{display:block;margin:0 auto;min-width:240px}
+#more[hidden]{display:none}
+@media (max-width:640px){
+main{padding:24px 14px 48px}
+.bar{flex-direction:column;align-items:stretch}
+.bar button,#more{width:100%}
+#csv{margin-left:0}
+article{padding:16px 14px;margin-bottom:14px}
+dl{grid-template-columns:1fr;gap:12px}
+}
+h1{letter-spacing:-.02em;font-size:clamp(2rem,6vw,3rem)}
+label{display:block;font-weight:700;margin:24px 0 8px}
+textarea{border-width:2px;line-height:1.9}
+textarea:focus{border-color:var(--blue)}
+button:hover{border-color:var(--blue)}
+button.main:hover{filter:brightness(1.2)}
+#sum{font-weight:700;font-size:1.15rem;margin:24px 0 12px}
+#sum:empty{display:none}
+article{border-left-width:1px;border-top:4px solid var(--ok);border-radius:10px}
+article.bad{border-top-color:var(--bad)}
+.id{display:flex;flex-wrap:wrap;gap:4px;min-width:0}
+.seg{display:flex;flex-direction:column;min-width:0;padding:4px 7px;border-radius:6px;background:var(--hi)}
+.id span:nth-child(even){color:inherit}
+.seg b{font-weight:500;overflow-wrap:anywhere}
+.seg small{font:400 .72rem "Geist",system-ui,sans-serif;color:var(--mute)}
+.id .seg.x{background:transparent;outline:2px solid var(--bad);outline-offset:-2px;color:var(--bad)}
+.v{padding:4px 12px;border-radius:99px;border:1.5px solid currentColor}
+article ul:not(.warn){color:var(--bad)}
+.empty{background:var(--card)}
+.empty .id{margin:14px 0}
+/* look modelled on the filesure.in front page */
+:root{--bg:#fff;--card:#fff;--ink:#1a2739;--mute:#5d5f68;--line:#dedde3;--blue:#8a4499;--hi:#f5ecf7;--note:#fff6ec;--plus:#a860b833;--pink:#e9d5ee;--peach:#fce6d6}
+:root[data-theme="dark"]{--bg:#141318;--card:#1e1c23;--ink:#eeecf2;--mute:#b3afbc;--line:#3a3742;--blue:#d7a1e4;--hi:#322839;--note:#32281e;--plus:#d7a1e422;--pink:#35233b;--peach:#33261f;color-scheme:dark}
+body{background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Cpath d='M28 20v16M20 28h16' stroke='%23a860b8' stroke-opacity='.2' fill='none'/%3E%3C/svg%3E")}
+body::before{content:"";position:absolute;inset:0 0 auto;height:640px;z-index:-1;background:radial-gradient(circle at 90% 20%,var(--pink),transparent 45%),radial-gradient(circle at 80% 70%,var(--peach),transparent 35%)}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--card);border-bottom:1px solid var(--line);padding:18px max(20px,calc(50% - 580px));font-size:1.2rem;color:var(--blue)}
+header a{font-size:1rem;text-decoration:none;border:1px solid var(--blue);border-radius:8px;padding:8px 14px}
+main{max-width:1000px;padding:56px 20px 32px}
+.hero{text-align:center}
+h1{font-size:clamp(2.3rem,7vw,4.2rem);letter-spacing:-.04em;line-height:1.08;margin-bottom:20px}
+h1 span{color:var(--blue)}
+.hero p{font-size:1.15rem;color:var(--mute);max-width:56ch;margin:0 auto 32px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 8px 30px #4a2a5512}
+.box label{margin:0;padding:14px 20px;border-bottom:1px solid var(--line);font-weight:600}
+.box textarea{display:block;border:0;border-radius:0;min-height:170px;padding:16px 20px}
+.box textarea:focus-visible{outline-offset:-4px}
+.foot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px 8px 20px;border-top:1px solid var(--line)}
+.foot .bar{margin:0}
+button.main{background:#8f479f;border-color:#8f479f;color:#fff;font-weight:600}
+.chips{text-align:center;margin:16px 0 4px}
+.chips button{border-radius:99px}
+details{text-align:center}
+details ol{text-align:left;margin:8px auto}
+#sum{text-align:center}
+.empty{border-style:solid}
+.note{max-width:960px;margin:0 auto 40px;padding:14px 20px;background:var(--note);border-radius:10px;font-size:.92rem}
+@media (max-width:640px){
+main{padding:32px 14px 24px}
+.foot{display:block;padding:12px}
+.foot .bar{margin-top:8px;flex-direction:column-reverse}
+.chips button{width:100%}
+.note{margin:0 14px 32px}
+}
+article .v{border:0;padding:0;font-size:1.1rem}
+article .id{margin:12px 0}
+.seg{padding:6px 10px}
+article dl{display:block;margin:0}
+article dl>div{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:12px;padding:11px 0;border-top:1px solid var(--line)}
+article dt{font-size:.95rem}
+article dd{font-weight:600}
+/* fluid sizing from small phones to wide laptops */
+main{max-width:1140px;padding-inline:clamp(12px,4vw,32px)}
+.hero,.box,.chips,details{max-width:960px;margin-inline:auto}
+.hero p{font-size:clamp(1rem,2.4vw,1.15rem)}
+header{flex-wrap:wrap}
+#out{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr));gap:16px;align-items:start}
+#out>*{min-width:0;margin:0}
+article{padding:clamp(14px,2.5vw,24px)}
+@media (max-width:420px){
+article dl>div{grid-template-columns:minmax(0,1fr);gap:2px}
+header{padding:12px}
+}
+.nav{display:flex;align-items:center;gap:10px}.nav button{min-height:44px;padding:8px 14px;font-size:.95rem}
+@media all{
+.nav #theme{touch-action:pan-y;position:relative;width:72px;height:44px;padding:0;border:0;background:none;font-size:0}
+#theme::before{content:"";position:absolute;inset:4px 0;border-radius:99px;background:var(--ink)}
+#theme::after{content:"";position:absolute;top:8px;left:4px;width:28px;height:28px;border-radius:50%;background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z'/%3E%3C/svg%3E") center/18px no-repeat;transition:left .2s}
+:root[data-theme="dark"] #theme::after{left:40px;background-color:#fff}
+:root[data-theme="dark"] #theme::before{background:#8f479f}
+}
+@media (prefers-reduced-motion:reduce){#theme::after{transition:none!important}}
+</style>
+</head>
+<body>
+<header><strong>CIN checker</strong><span class="nav"><button id="theme" type="button"></button><a href="https://www.filesure.in">filesure.in ↗</a></span></header>
+<main>
+<div class="hero">
+<h1>Company numbers, <span>decoded.</span></h1>
+<p>Check a list of CINs and LLPINs in one go. See which are correctly formed and what each one says. Nothing you paste leaves your browser.</p>
+</div>
+<div class="box">
+<label for="in">Your CINs and LLPINs, one per line</label>
+<textarea id="in" spellcheck="false" autocapitalize="characters" placeholder="L17110MH1973PLC019786&#10;AAA-1234"></textarea>
+<div class="foot">
+<div id="count" class="mute" aria-live="polite">No numbers entered yet</div>
+<div class="bar"><button id="clr">Clear</button><button class="main" id="go">Check numbers</button></div>
+</div>
+</div>
+<details>
+<summary>How to use this checker</summary>
+<ol>
+<li>Type or paste your numbers into the box, one per line. For example, <code>L17110MH1973PLC019786</code> (CIN) or <code>AAA-1234</code> (LLPIN).</li>
+<li>The industry code is checked for five digits only, not against the official list.</li>
+<li>Select <strong>Check numbers</strong>. Each number is marked valid or not valid.</li>
+<li>If a number is not valid, read the reason, correct it and check again.</li>
+<li>Filter the results with <strong>All</strong>, <strong>Valid</strong> or <strong>Not valid</strong>, or select <strong>Download CSV</strong> to save them.</li>
+</ol>
+</details>
+<div class="bar" id="tools" hidden>
+<button data-f="all">All</button><button data-f="ok">Valid</button><button data-f="bad">Not valid</button>
+<button id="csv">Download CSV</button>
+</div>
+<p id="sum" role="status"></p>
+<div id="out"></div>
+<button id="more" hidden>Show more</button>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const STATES={AN:"Andaman and Nicobar Islands",AP:"Andhra Pradesh",AR:"Arunachal Pradesh",AS:"Assam",BR:"Bihar",CH:"Chandigarh",CT:"Chhattisgarh",CG:"Chhattisgarh",DD:"Daman and Diu",DN:"Dadra and Nagar Haveli",DL:"Delhi",GA:"Goa",GJ:"Gujarat",HR:"Haryana",HP:"Himachal Pradesh",JK:"Jammu and Kashmir",JH:"Jharkhand",KA:"Karnataka",KL:"Kerala",LA:"Ladakh",LD:"Lakshadweep",MP:"Madhya Pradesh",MH:"Maharashtra",MN:"Manipur",ML:"Meghalaya",MZ:"Mizoram",NL:"Nagaland",OR:"Odisha",OD:"Odisha",PY:"Puducherry",PB:"Punjab",RJ:"Rajasthan",SK:"Sikkim",TN:"Tamil Nadu",TG:"Telangana",TS:"Telangana",TR:"Tripura",UP:"Uttar Pradesh",UR:"Uttarakhand",UK:"Uttarakhand",WB:"West Bengal"};
+const TYPES={PLC:"Public limited company",PTC:"Private limited company",OPC:"One person company",GOI:"Union government company",SGC:"State government company",NPL:"Not-for-profit company (Section 8)",FTC:"Private subsidiary of a foreign company",FLC:"Public company, FLC code (sources differ: financial lease or foreign)",GAP:"Public guarantee and association company",GAT:"Private guarantee and association company",ULL:"Public company, unlimited liability",ULT:"Private company, unlimited liability"};
+const NOW=new Date().getFullYear();
+
+function check(raw){
+  const id=raw.toUpperCase().replace(/[\s\u200B\u00A0.]/g,"").replace(/[\u2010-\u2015]/g,"-");
+  const r={raw,id,ok:false,errors:[],notes:[],parts:[id],f:{}};
+  const llp=id.match(/^([A-Z]{3})-?(\d{4})$/);
+  if(llp){
+    r.id=llp[1]+"-"+llp[2];r.parts=[r.id];
+    if(llp[2]==="0000")r.notes.push("0000 is unusual. Verify on official records.");
+    if(!id.includes("-"))r.notes.push("Added the missing hyphen.");
+    r.f={Kind:"LLP",Listing:"Unlisted (LLPs cannot list shares)",State:"Not in an LLPIN","Year of incorporation":"Not in an LLPIN","Company type":"Limited liability partnership"};
+  }else if(id.length!==21){
+    r.errors.push(/^[A-Z]{1,4}-?\d{1,6}$/.test(id)?"An LLPIN has 3 letters then 4 digits, like AAA-1234.":`A CIN has 21 characters. This has ${id.length}, so ${id.length<21?21-id.length+" missing":id.length-21+" extra"}.`);
+  }else{
+    const p=r.parts=[id[0],id.slice(1,6),id.slice(6,8),id.slice(8,12),id.slice(12,15),id.slice(15)];
+    const [l,ind,st,yr,type,num]=p;
+    const bad=(at,what,got)=>r.errors.push(`${at}: ${what}. Found “${got}”.`);
+    if(!/^[LU]$/.test(l))bad("Character 1","must be L (listed) or U (unlisted)",l);
+    if(!/^\d{5}$/.test(ind))bad("Characters 2–6","industry code must be 5 digits",ind);
+    if(!STATES[st])bad("Characters 7–8","not a recognised state code",st);
+    if(!/^\d{4}$/.test(yr))bad("Characters 9–12","year must be 4 digits",yr);
+    else if(+yr<1850||+yr>NOW)bad("Characters 9–12",`year must be between 1850 and ${NOW}`,yr);
+    if(!TYPES[type])bad("Characters 13–15","not a recognised company type",type);
+    if(!/^\d{6}$/.test(num)||num==="000000")bad("Characters 16–21","registration number must be 6 digits, not all zeros",num);
+    if(r.errors.length&&/O|I/.test(ind+yr+num))r.notes.push("Check for the letter O typed as zero, or the letter I typed as one.");
+    if(l==="L"&&/^(OPC|PTC)$/.test(type))r.notes.push("Unusual: this type is not normally listed. Verify on official records.");
+    const got={Listing:{L:"Listed",U:"Unlisted"}[l],State:STATES[st],"Year of incorporation":/^\d{4}$/.test(yr)&&+yr>=1850&&+yr<=NOW?yr:"","Company type":TYPES[type],"Industry code":/^\d{5}$/.test(ind)?ind:"","Registration number":/^\d{6}$/.test(num)&&num!=="000000"?num:""};
+    r.f={Kind:"Company"};
+    for(const k in got)r.f[k]=got[k]||"Could not read";
+    if(/^(GOI|SGC)$/.test(type))r.notes.push("This code shows government ownership, not whether the company is public or private.");
+  }
+  r.ok=!r.errors.length;
+  return r;
+}
+
+let rows=[],filter="all",limit=100;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const cut=s=>s.length>60?s.slice(0,60)+"…":s;
+const list=(a,c)=>a.length?`<ul class="${c}">${a.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:"";
+
+const POS=["Character 1","Characters 2–6","Characters 7–8","Characters 9–12","Characters 13–15","Characters 16–21"],CAP=["Listing","Industry","State","Year","Type","Reg. no."];
+function segs(r){
+  if(r.parts.length!==6)return `<span class="seg${r.ok?"":" x"}"><b>${esc(cut(r.id))}</b></span>`;
+  return r.parts.map((x,i)=>`<span class="seg${r.errors.some(e=>e.startsWith(POS[i]+":"))?" x":""}"><b>${esc(x)}</b><small>${CAP[i]}</small></span>`).join("");
+}
+
+const FIELDS=[["Company or LLP","Kind"],["Listed or unlisted","Listing"],["State","State"],["Year of incorporation","Year of incorporation"],["Company type","Company type"]];
+function card(r){
+  const data=[["Valid or not",r.ok?"Valid":"Not valid. "+r.errors.join(" ")],...FIELDS.map(([name,k])=>[name,r.f[k]||"Could not read"])];
+  return `<article class="${r.ok?"":"bad"}"><div class="v">${r.ok?"✓ Valid format":"✕ Not valid"}</div>
+  <div class="mute">Line ${r.line}${r.dup?`, repeats line ${r.dup}`:""}</div><div class="id">${segs(r)}</div>
+  ${!r.ok&&Object.keys(r.f).length?`<p class="mute">Details below are read from the parts that could be understood.</p>`:""}
+  <dl>${data.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>${list(r.notes,"warn")}</article>`;
+}
+
+function draw(){
+  $("tools").hidden=!rows.length;
+  $("sum").textContent=rows.length?`${rows.filter(r=>r.ok).length} of ${rows.length} correctly formed`:"";
+  if(!rows.length){
+    $("more").hidden=true;
+    $("out").innerHTML="";
+    return;
+  }
+  const good=rows.filter(r=>r.ok).length,counts={all:rows.length,ok:good,bad:rows.length-good},names={all:"All",ok:"Valid",bad:"Not valid"};
+  document.querySelectorAll("[data-f]").forEach(b=>{const f=b.dataset.f;b.textContent=`${names[f]} (${counts[f]})`;b.setAttribute("aria-pressed",f===filter)});
+  const shown=rows.filter(r=>filter==="all"||r.ok===(filter==="ok"));
+  $("out").innerHTML=shown.slice(0,limit).map(card).join("")||`<p class="empty">No numbers in this group.</p>`;
+  $("more").hidden=shown.length<=limit;
+  $("more").textContent=`Show more (${shown.length-limit} left)`;
+}
+
+function count(){
+  const n=$("in").value.split(/[\n,;\t]/).filter(v=>v.trim()).length;
+  $("count").textContent=n?`${n.toLocaleString("en-IN")} ${n===1?"number":"numbers"} entered`:"No numbers entered yet";
+}
+
+function run(){
+  count();
+  const seen={};rows=[];limit=100;filter="all";
+  $("in").value.split("\n").forEach((text,i)=>text.split(/[,;\t]/).forEach(v=>{
+    if(!v.trim())return;
+    const r=check(v.trim());r.line=i+1;
+    if(seen[r.id])r.dup=seen[r.id];else seen[r.id]=r.line;
+    rows.push(r);
+  }));
+  draw();
+  if(!rows.length)$("in").focus();
+}
+
+$("go").onclick=()=>{run();if(!rows.length)$("sum").textContent="The box is empty. Paste at least one CIN or LLPIN, then select Check numbers."};
+$("in").onkeydown=e=>{if(e.key==="Enter"&&(e.ctrlKey||e.metaKey))$("go").click()};
+$("in").oninput=()=>{count();$("sum").textContent="";if(rows.length){rows=[];draw()}};
+$("clr").onclick=()=>{$("in").value="";run()};
+$("more").onclick=()=>{limit+=100;draw()};
+document.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{filter=b.dataset.f;limit=100;draw()});
+$("csv").onclick=()=>{
+  const keys=FIELDS.map(x=>x[1]);
+  const q=v=>`"${String(v??"").replace(/^[\u0000-\u0020]*[=+\-@]/,"'$&").replace(/"/g,'""')}"`;
+  const data=[["CIN / LLPIN","Valid or not",...FIELDS.map(x=>x[0])],...rows.map(r=>[r.id,r.ok?"Yes":"No",...keys.map(k=>r.f[k])])];
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob(["\ufeff"+data.map(d=>d.map(q).join(",")).join("\r\n")],{type:"text/csv"}));
+  a.download="cin-check.csv";a.click();
+};
+draw();
+</script>
+<script>
+(()=>{
+  const root=document.documentElement,b=document.getElementById("theme");
+  const label=()=>{const t=root.dataset.theme==="dark"?"Light theme":"Dark theme";b.textContent=t;b.title=t;b.setAttribute("aria-label","Switch to "+t.toLowerCase())};
+  const set=t=>{root.dataset.theme=t;try{localStorage.setItem("theme",t)}catch(e){}label()};
+  b.onclick=()=>set(root.dataset.theme==="dark"?"light":"dark");
+  let x=null;
+  b.ontouchstart=e=>{x=e.touches[0].clientX};
+  b.ontouchend=e=>{
+    if(x===null)return;
+    const d=e.changedTouches[0].clientX-x;x=null;
+    if(Math.abs(d)>20){e.preventDefault();set(d>0?"dark":"light")}
+  };
+  b.ontouchcancel=()=>{x=null};
+  label();
+})();
+</script>
+</body>
+</html>
